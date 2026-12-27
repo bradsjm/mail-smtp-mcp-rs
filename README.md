@@ -1,57 +1,225 @@
+<div align="center">
+
 # mail-smtp-mcp-rs
 
-`mail-smtp-mcp-rs` is a secure SMTP Model Context Protocol (MCP) server that runs over stdio.
-It provides a focused tool surface for listing configured SMTP accounts and sending policy-bounded email messages.
+**Send email from your MCP client through your own SMTP accounts.**
 
-## Features
+[![npm version](https://img.shields.io/npm/v/@bradsjm/mail-smtp-mcp-rs?color=116466&style=flat)](https://www.npmjs.com/package/@bradsjm/mail-smtp-mcp-rs)
+[![Latest release](https://img.shields.io/github/v/release/bradsjm/mail-smtp-mcp-rs?color=116466&style=flat)](https://github.com/bradsjm/mail-smtp-mcp-rs/releases/latest)
+[![License](https://img.shields.io/github/license/bradsjm/mail-smtp-mcp-rs?color=116466&style=flat)](LICENSE)
+[![GitHub stars](https://img.shields.io/github/stars/bradsjm/mail-smtp-mcp-rs?color=116466&style=flat)](https://github.com/bradsjm/mail-smtp-mcp-rs/stargazers)
 
-- **SMTP-focused MCP surface**: two tools, `smtp_list_accounts` and `smtp_send_message`
-- **Secure-by-default send gate**: live sends are blocked unless `MAIL_SMTP_SEND_ENABLED=true`
-- **Policy enforcement**: recipient allowlists and configurable limits for recipients, message size, body size, and attachments
-- **Input hardening**: strict email validation, CR/LF header-injection checks, strict base64 decoding, and safe attachment filename checks
-- **Structured responses**: consistent envelope with `summary`, `data`, and execution `meta`
-- **Multi-account support**: discover and route by `MAIL_SMTP_<ACCOUNT>_*` environment sections
-- **Rust + tokio runtime**: async MCP server implementation with `rmcp`
+[Install](#install) · [Quick Start](#quick-start) · [Tools](#tools) · [Configuration](#configuration) · [Troubleshooting](#troubleshooting)
 
-## Installation
+<img src="docs/mail-preview.svg" width="640" alt="Draft to team@example.com from the default account. Sending is off by default.">
 
-Pick one of the supported install methods.
+</div>
 
-Supported release artifacts:
+## Install
 
-- macOS: `aarch64-apple-darwin`, `x86_64-apple-darwin`
-- Linux: `x86_64-unknown-linux-gnu`, `x86_64-unknown-linux-musl`
-- Windows: `x86_64-pc-windows-msvc`
-
-Linux musl support covers `x86_64` systems such as Alpine. Linux ARM64 npm installs are not supported.
-
-### NPX (recommended)
+With Node.js and npm, use this launch command on a [supported platform](#platforms).
+[Configure an account](#quick-start) first. The server needs one at startup.
 
 ```bash
 npx -y @bradsjm/mail-smtp-mcp-rs@latest
 ```
 
-Or install globally:
+Your Model Context Protocol (MCP) client starts the server over standard input and output (stdio).
+No HTTP listener is required.
+
+## Quick Start
+
+### 1. Connect Your Client
+
+For clients that use `mcpServers`, add this entry to your local configuration.
+Replace the example host, credentials, sender and recipient with your own values.
+Use an app password or service credentials if your provider requires them.
+
+```json
+{
+  "mcpServers": {
+    "mail-smtp": {
+      "command": "npx",
+      "args": ["-y", "@bradsjm/mail-smtp-mcp-rs@latest"],
+      "env": {
+        "MAIL_SMTP_DEFAULT_HOST": "smtp.example.com",
+        "MAIL_SMTP_DEFAULT_SECURE": "true",
+        "MAIL_SMTP_DEFAULT_USER": "your-user",
+        "MAIL_SMTP_DEFAULT_PASS": "your-app-password",
+        "MAIL_SMTP_DEFAULT_FROM": "noreply@example.com",
+        "MAIL_SMTP_ALLOWLIST_ADDRESSES": "team@example.com",
+        "MAIL_SMTP_SEND_ENABLED": "false"
+      }
+    }
+  }
+}
+```
+
+> [!WARNING]
+> This example uses implicit TLS on port 465. The default, `MAIL_SMTP_DEFAULT_SECURE=false`, uses plaintext SMTP
+> on port 587 without STARTTLS. Do not use plaintext for credentials on an untrusted network.
+
+### 2. Check the Account
+
+Restart the server from your client. Call `smtp_list_accounts` with `{}`.
+Look for `default` in `data.accounts` and check the host, port and sender.
+This checks local configuration, not SMTP authentication.
+
+### 3. Enable Sending
+
+Check the recipient allowlist first. **If both allowlists are empty, any recipient is eligible.**
+To allow live mail, set `MAIL_SMTP_SEND_ENABLED=true` (`"true"` in JSON) and restart the server.
+
+Call `smtp_send_message` with an address on your allowlist. This sends a real email.
+
+```json
+{
+  "to": "team@example.com",
+  "subject": "Weekly update",
+  "text_body": "The report is ready for review."
+}
+```
+
+## Tools
+
+| Tool | Use |
+| --- | --- |
+| `smtp_list_accounts` | List account IDs, hosts, ports, TLS settings and default senders. Filter by `account_id` if needed. |
+| `smtp_send_message` | Send one message with optional `cc`, `bcc`, `reply_to`, `html_body` and attachments. |
+
+- 📬 **Account selection:** Set `account_id` to choose a sender. It defaults to `default`.
+- 🛡️ **Recipient policy:** Restrict delivery to exact addresses or domains across To, Cc and Bcc.
+- ✉️ **Message validation:** The server checks email addresses and rejects line breaks in addresses and subjects.
+- 📎 **Attachments:** The server checks filenames, strict Base64 encoding and supplied MIME types.
+- 🔑 **Credentials:** Tool results omit passwords, and help diagnostics redact them.
+
+See the [tool contract](docs/tool-contract.md) for input fields, validation rules and error codes.
+
+<details>
+<summary>Success Response Format</summary>
+
+```json
+{
+  "summary": "Human-readable outcome",
+  "data": {},
+  "meta": {
+    "now_utc": "2026-03-01T12:34:56Z",
+    "duration_ms": 42
+  }
+}
+```
+
+</details>
+
+## Configuration
+
+### Multiple Accounts
+
+Use a separate `MAIL_SMTP_<ACCOUNT>_` prefix for each account.
+Each needs `HOST`, `USER` and `PASS`. Account IDs are case-insensitive and appear in lowercase.
+Set `FROM` for a default sender or pass `from` with the message.
+
+<details>
+<summary>Example: Default and Work Accounts</summary>
+
+```bash
+# Default account
+MAIL_SMTP_DEFAULT_HOST=smtp.gmail.com
+MAIL_SMTP_DEFAULT_USER=user@gmail.com
+MAIL_SMTP_DEFAULT_PASS=app-password
+MAIL_SMTP_DEFAULT_SECURE=true
+
+# Work account
+MAIL_SMTP_WORK_HOST=smtp.example.com
+MAIL_SMTP_WORK_USER=user@company.com
+MAIL_SMTP_WORK_PASS=work-password
+MAIL_SMTP_WORK_SECURE=true
+MAIL_SMTP_WORK_PORT=465
+```
+
+</details>
+
+### Recipient and Message Limits
+
+Use comma-separated values for `MAIL_SMTP_ALLOWLIST_DOMAINS` and `MAIL_SMTP_ALLOWLIST_ADDRESSES`.
+When either list has entries, each recipient must match an address or a domain.
+
+<details>
+<summary>Policy Defaults and Hard Limits</summary>
+
+See [`.env.example`](.env.example) for the full environment file.
+Set lower limits to restrict messages further. Higher settings cannot override the hard limits.
+
+| Setting | Default | Hard limit |
+| --- | ---: | ---: |
+| `MAIL_SMTP_MAX_RECIPIENTS` | 10 | 50 |
+| `MAIL_SMTP_MAX_ATTACHMENTS` | 5 | 10 |
+| `MAIL_SMTP_MAX_ATTACHMENT_BYTES` (each) | 2,000,000 | 5,000,000 |
+| `MAIL_SMTP_MAX_TEXT_CHARS` | 20,000 | 100,000 |
+| `MAIL_SMTP_MAX_HTML_CHARS` | 50,000 | 200,000 |
+| `MAIL_SMTP_MAX_MESSAGE_BYTES` | 2,500,000 | Policy only |
+
+Subjects must contain 1 to 256 characters. The message size estimate includes MIME overhead and Base64 expansion.
+
+```bash
+MAIL_SMTP_SEND_ENABLED=false
+MAIL_SMTP_ALLOWLIST_DOMAINS=
+MAIL_SMTP_ALLOWLIST_ADDRESSES=
+MAIL_SMTP_CONNECT_TIMEOUT_MS=10000
+MAIL_SMTP_SOCKET_TIMEOUT_MS=20000
+```
+
+</details>
+
+## Platforms
+
+<details>
+<summary>npm and Native Release Targets</summary>
+
+- macOS: `aarch64-apple-darwin`, `x86_64-apple-darwin`
+- Linux: `x86_64-unknown-linux-gnu`, `x86_64-unknown-linux-musl`
+- Windows: `x86_64-pc-windows-msvc`
+
+Linux x86_64 supports glibc and musl (including Alpine).
+For Linux ARM64 or Windows ARM64, use a compatible Docker image or build from source.
+
+</details>
+
+<details>
+<summary>Global npm Install</summary>
 
 ```bash
 npm install -g @bradsjm/mail-smtp-mcp-rs
 mail-smtp-mcp-rs
 ```
 
-### Curl installer (Linux/macOS)
+</details>
+
+<details>
+<summary>Shell Installer for Linux and macOS</summary>
+
+Download the latest release installer and inspect it before running it:
 
 ```bash
-curl --proto '=https' --tlsv1.2 -LsSf https://github.com/bradsjm/mail-smtp-mcp-rs/releases/download/v0.1.0/mail-smtp-mcp-rs-installer.sh | sh
+url=https://github.com/bradsjm/mail-smtp-mcp-rs/releases/latest/download/mail-smtp-mcp-rs-installer.sh
+curl --proto '=https' --tlsv1.2 -LsSf -o mail-smtp-mcp-rs-installer.sh "$url"
 ```
 
-Safer alternative (download, inspect, then run):
+After review, run `sh mail-smtp-mcp-rs-installer.sh`.
+
+Alternatively, run the installer directly without inspection:
 
 ```bash
-curl --proto '=https' --tlsv1.2 -LsSf -o mail-smtp-mcp-rs-installer.sh https://github.com/bradsjm/mail-smtp-mcp-rs/releases/download/v0.1.0/mail-smtp-mcp-rs-installer.sh
-sh mail-smtp-mcp-rs-installer.sh
+curl --proto '=https' --tlsv1.2 -LsSf \
+  https://github.com/bradsjm/mail-smtp-mcp-rs/releases/latest/download/mail-smtp-mcp-rs-installer.sh | sh
 ```
 
-### Docker
+</details>
+
+<details>
+<summary>Docker</summary>
+
+Prepare a local `.env` file with the account and policy settings from the quick start.
 
 Pull and run from GHCR:
 
@@ -67,171 +235,34 @@ docker build -t mail-smtp-mcp-rs .
 docker run --rm -i --env-file .env mail-smtp-mcp-rs
 ```
 
-### From source
+</details>
+
+<details>
+<summary>Build from Source</summary>
+
+With Rust and Cargo installed, run this from the repository root:
 
 ```bash
 cargo install --path .
 ```
 
-Binary path: `~/.cargo/bin/mail-smtp-mcp-rs`.
+Default Unix binary path: `~/.cargo/bin/mail-smtp-mcp-rs`.
 
-## Quick Start
-
-### 1) Configure an account and policy env vars
-
-At least one SMTP account section is required at startup.
-
-```bash
-# Required account section
-MAIL_SMTP_DEFAULT_HOST=smtp.example.com
-MAIL_SMTP_DEFAULT_USER=your-user
-MAIL_SMTP_DEFAULT_PASS=your-app-password
-
-# Optional account fields
-MAIL_SMTP_DEFAULT_PORT=587
-MAIL_SMTP_DEFAULT_SECURE=false
-MAIL_SMTP_DEFAULT_FROM=noreply@example.com
-
-# Global policy
-MAIL_SMTP_SEND_ENABLED=false
-MAIL_SMTP_ALLOWLIST_DOMAINS=
-MAIL_SMTP_ALLOWLIST_ADDRESSES=
-MAIL_SMTP_MAX_RECIPIENTS=10
-MAIL_SMTP_MAX_MESSAGE_BYTES=2500000
-MAIL_SMTP_MAX_ATTACHMENTS=5
-MAIL_SMTP_MAX_ATTACHMENT_BYTES=2000000
-MAIL_SMTP_MAX_TEXT_CHARS=20000
-MAIL_SMTP_MAX_HTML_CHARS=50000
-MAIL_SMTP_CONNECT_TIMEOUT_MS=10000
-MAIL_SMTP_SOCKET_TIMEOUT_MS=20000
-```
-
-Use app passwords or service credentials where your provider requires them.
-
-### 2) Wire the server into your MCP client
-
-Example MCP config:
-
-```json
-{
-  "mcpServers": {
-    "mail-smtp": {
-      "command": "npx",
-      "args": ["-y", "@bradsjm/mail-smtp-mcp-rs@latest"],
-      "env": {
-        "MAIL_SMTP_DEFAULT_HOST": "smtp.example.com",
-        "MAIL_SMTP_DEFAULT_USER": "your-user",
-        "MAIL_SMTP_DEFAULT_PASS": "your-app-password",
-        "MAIL_SMTP_DEFAULT_FROM": "noreply@example.com",
-        "MAIL_SMTP_SEND_ENABLED": "false"
-      }
-    }
-  }
-}
-```
-
-### 3) Enable sending only when ready
-
-Live delivery is intentionally disabled by default:
-
-```bash
-MAIL_SMTP_SEND_ENABLED=true
-```
-
-## Multiple Accounts
-
-Account IDs are discovered from `MAIL_SMTP_<ACCOUNT>_...` keys and normalized to lowercase.
-
-```bash
-# Default account
-MAIL_SMTP_DEFAULT_HOST=smtp.gmail.com
-MAIL_SMTP_DEFAULT_USER=user@gmail.com
-MAIL_SMTP_DEFAULT_PASS=app-password
-
-# Work account
-MAIL_SMTP_WORK_HOST=smtp.office365.com
-MAIL_SMTP_WORK_USER=user@company.com
-MAIL_SMTP_WORK_PASS=work-password
-MAIL_SMTP_WORK_SECURE=true
-MAIL_SMTP_WORK_PORT=465
-```
-
-## Tool Reference
-
-All tools return a common envelope:
-
-```json
-{
-  "summary": "Human-readable outcome",
-  "data": {},
-  "meta": {
-    "now_utc": "2026-03-01T12:34:56Z",
-    "duration_ms": 42
-  }
-}
-```
-
-| Tool | Purpose |
-|------|---------|
-| `smtp_list_accounts` | List configured account metadata (`account_id`, host, port, secure, optional default sender) |
-| `smtp_send_message` | Validate and send one message with optional `cc`, `bcc`, `reply_to`, `html_body`, and attachments |
-
-For complete schema-level details and validation rules, see [docs/tool-contract.md](docs/tool-contract.md).
-
-## Message and Policy Limits
-
-Hard safety caps are enforced in code:
-
-- max recipients: 50
-- max attachments: 10
-- max bytes per attachment: 5,000,000
-- max text chars: 100,000
-- max HTML chars: 200,000
-- subject length: 1..=256 chars
-
-Policy caps are configurable by env and can be stricter than hard caps.
+</details>
 
 ## Troubleshooting
 
-### Startup fails with missing config
-
-The server requires at least one complete account (`HOST`, `USER`, `PASS`).
-
-### Sending is disabled
-
-If `smtp_send_message` returns a send-disabled error, set:
-
-```bash
-MAIL_SMTP_SEND_ENABLED=true
-```
-
-### Account lookup fails
-
-`account_id` matching is case-insensitive and normalized to lowercase. Verify that the account section exists and includes required keys.
-
-### SMTP connection or send failures
-
-Check host/port/secure settings, credentials, and network reachability. Tune:
-
-- `MAIL_SMTP_CONNECT_TIMEOUT_MS`
-- `MAIL_SMTP_SOCKET_TIMEOUT_MS`
-
-### npm install or npx fails on an unsupported platform
-
-The published npm package supports only the release artifacts listed above. Common unsupported cases include Linux ARM64 and Windows ARM64.
-
-On Linux `x86_64`, both glibc and musl environments are supported. For other platforms, use Docker or install from source if you need to run the server outside the published npm matrix.
-
-## Security Notes
-
-- Secrets are not returned in tool responses.
-- Password values are redacted in help diagnostics.
-- Recipient policy enforcement supports domain and exact-address allowlists.
-- Attachment handling validates filename safety, content type parsing, and strict base64 input.
+| Symptom | What to Check |
+| --- | --- |
+| Startup fails | Confirm the server receives `HOST`, `USER` and `PASS` under the same account prefix. |
+| Unknown account | Use an ID from `smtp_list_accounts`. If you omit the ID, configure a `default` account. |
+| `SEND_DISABLED` | [Enable sending](#3-enable-sending) only when ready for live mail. |
+| SMTP connection or send failure | Check host, port, TLS mode, credentials and network access. For timeouts, check `MAIL_SMTP_CONNECT_TIMEOUT_MS` and `MAIL_SMTP_SOCKET_TIMEOUT_MS`. |
+| npm or npx cannot install the binary | Check the [release targets and alternatives](#platforms). |
 
 ## Development
 
-Contributor guidance and validation flow are documented in `AGENTS.md`.
+The Rust server uses Tokio and `rmcp`. See [AGENTS.md](AGENTS.md) for contributor guidance.
 
 ```bash
 cargo fmt -- --check
@@ -253,4 +284,6 @@ cargo test --test smtp_greenmail -- --ignored --nocapture
 
 ## License
 
-MIT License. See [LICENSE](LICENSE).
+[MIT License](LICENSE)
+
+[↑ Back to top](#mail-smtp-mcp-rs)
