@@ -92,4 +92,4 @@ echo "Running ignored GreenMail integration tests"
 GREENMAIL_HOST="$GREENMAIL_HOST" \
 GREENMAIL_SMTP_PORT="$GREENMAIL_SMTP_PORT" \
 GREENMAIL_IMAP_PORT="$GREENMAIL_IMAP_PORT" \
-cargo test --test smtp_greenmail -- --ignored --nocapture
+cargo test --locked --test smtp_greenmail -- --ignored --nocapture

@@ -98,7 +98,7 @@ fi
 cd "$REPO_ROOT"
 
 echo "Building server binary"
-cargo build --quiet
+cargo build --locked --quiet
 
 SERVER_BIN="$REPO_ROOT/target/debug/mail-smtp-mcp-rs"
 
