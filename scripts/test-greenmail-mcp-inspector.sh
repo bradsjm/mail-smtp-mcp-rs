@@ -113,7 +113,14 @@ unset MAIL_SMTP_ALLOWLIST_DOMAINS
 unset MAIL_SMTP_ALLOWLIST_ADDRESSES
 
 run_inspector() {
-  npx --yes @modelcontextprotocol/inspector "$SERVER_BIN" --cli "$@"
+  # Inspector v2 filters the child environment. Send test settings on stdin, not in process arguments.
+  jq -n --arg bin "$SERVER_BIN" '{
+    mcpServers: {mail: {command: $bin, env: (env | {
+      MAIL_SMTP_DEFAULT_HOST, MAIL_SMTP_DEFAULT_PORT, MAIL_SMTP_DEFAULT_SECURE,
+      MAIL_SMTP_DEFAULT_USER, MAIL_SMTP_DEFAULT_PASS, MAIL_SMTP_DEFAULT_FROM,
+      MAIL_SMTP_SEND_ENABLED, MAIL_SMTP_ALLOWLIST_DOMAINS
+    } | with_entries(select(.value != null)))}}
+  }' | npx --yes @modelcontextprotocol/inspector --cli --quiet --config /dev/stdin --server mail "$@"
 }
 
 expect_failure_with_text() {
