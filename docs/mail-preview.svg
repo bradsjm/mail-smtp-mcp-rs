@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="132" viewBox="0 0 640 132" role="img" aria-labelledby="title">
+  <title id="title">Weekly update to team@example.com from the default account, with sending off</title>
+  <rect width="640" height="132" rx="16" fill="#102b36"/>
+  <g transform="translate(26 27)" stroke-linejoin="round" stroke-width="3">
+    <path d="M0 24 46 0 92 24v54H0Z" fill="#116466"/>
+    <rect x="11" y="7" width="70" height="60" rx="4" fill="#fff"/>
+    <path d="M24 21h30M24 31h44M24 41h36" stroke="#116466" stroke-linecap="round"/>
+    <path d="M0 24 46 56 92 24v54H0Z" fill="#54c5b3"/>
+    <path d="M0 78 46 48 92 78Z" fill="#9ae9d9"/>
+  </g>
+  <g font-family="system-ui, sans-serif" font-size="18" fill="#fff">
+    <text x="142" y="38" fill="#9ae9d9">From: default</text>
+    <text x="142" y="67">To: team@example.com</text>
+    <text x="142" y="102" font-size="24" font-weight="bold">Weekly update</text>
+    <rect x="449" y="45" width="168" height="42" rx="21" fill="#ffdf9e"/>
+    <path d="M470 61v10m6-10v10" stroke="#102b36" stroke-width="4"/>
+    <text x="489" y="72" fill="#102b36" font-weight="bold">Sending off</text>
+  </g>
+</svg>
