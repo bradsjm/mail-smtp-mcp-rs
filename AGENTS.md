@@ -146,6 +146,14 @@ The repository includes a multi-stage Dockerfile for running the MCP server.
 - Use Release Please for version changes, tags, and GitHub releases. Use `fix:` or `fix(deps):` for patch, `feat:` for minor, and `feat!:` for major PR titles.
 - Keep `Cargo.toml`, `Cargo.lock`, `.release-please-manifest.json`, dist artifacts, and release tags aligned at publication.
 
+### Dependency Updates (Renovate)
+
+- `renovate.json` manages Cargo, GitHub Actions and Dockerfile dependencies on Mondays (UTC) with a seven-day minimum release age and `fix(deps):` commits.
+- Compatible minor and patch updates group under `weekly dependencies` and squash-merge after required checks pass.
+- Major updates require Dependency Dashboard approval and manual merge.
+- Cargo `0.x` minor updates stay ungrouped and require manual merge.
+- Vulnerability alerts run at any time, ungrouped, without a minimum release age or dashboard approval. Manual merge rules still apply.
+
 ### NPM Distribution
 
 - npm package name: `@bradsjm/mail-smtp-mcp-rs`
