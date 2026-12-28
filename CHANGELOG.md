@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.4](https://github.com/bradsjm/mail-smtp-mcp-rs/compare/v0.2.3...v0.2.4) (2026-12-28)
+
+
+### Bug Fixes
+
+* **deps:** update MCP and TLS dependencies and remove unused test crates ([#22](https://github.com/bradsjm/mail-smtp-mcp-rs/issues/22)) ([e1281e1](https://github.com/bradsjm/mail-smtp-mcp-rs/commit/e1281e1cf3df942115146d8752f65b2d0a0645b4))
+
 ## [0.2.3](https://github.com/bradsjm/mail-smtp-mcp-rs/compare/v0.2.2...v0.2.3) (2026-12-28)
 
 
