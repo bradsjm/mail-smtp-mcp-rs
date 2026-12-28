@@ -254,6 +254,16 @@ Run GreenMail integration tests directly (requires a running GreenMail endpoint)
 cargo test --test smtp_greenmail -- --ignored --nocapture
 ```
 
+### Releases
+
+Use a Conventional Commit title for pull requests because squash merges use that title.
+With release automation enabled, `fix:` and `fix(deps):` request a patch release,
+`feat:` requests a minor release, and `feat!:` requests a major release.
+Documentation and maintenance changes alone do not trigger a release.
+Release Please updates `CHANGELOG.md` and the crate version in a release pull request,
+which merges automatically after required checks pass.
+The published GitHub release then triggers native downloads, the npm package, and Docker images.
+
 ## License
 
 MIT License. See [LICENSE](LICENSE).

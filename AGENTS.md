@@ -128,7 +128,7 @@ The repository includes a multi-stage Dockerfile for running the MCP server.
 - Runtime image is currently `debian:bookworm-slim` (not `scratch`).
 - Keep `.dockerignore` aligned with repo layout to avoid leaking local files and reduce build context size.
 - Docker publish workflow: `.github/workflows/publish-docker.yml`.
-- Current Docker publish trigger: manual (`workflow_dispatch`).
+- Docker publish trigger: a stable release published by `bradsjm-releases[bot]`.
 - Published image tags in current workflow include `latest` and `vX.Y.Z`.
 
 ## CI, Release, and NPM
@@ -136,11 +136,15 @@ The repository includes a multi-stage Dockerfile for running the MCP server.
 ### GitHub Workflows
 
 - `.github/workflows/integration.yml`: runs on `pull_request` and `workflow_dispatch`. Runs Rust format, locked Clippy and test checks, a cargo-dist plan and six native builds, Docker builds for `linux/amd64` and `linux/arm64` without pushing, and both GreenMail scripts.
-- `.github/workflows/release.yml`: cargo-dist release flow and npm publish.
-- `.github/workflows/publish-docker.yml`: GHCR multi-arch publish.
-- `.github/workflows/init-npm-placeholder.yml`: one-time npm placeholder initializer.
+- `.github/workflows/release-please.yml`: runs on pushes and manual dispatches to `main` after the `RELEASE_APP_PRIVATE_KEY` secret and `RELEASE_APP_CLIENT_ID` variable are configured (set the client ID last). Opens or updates the release PR and enables squash auto-merge subject to required checks.
+- `.github/workflows/release.yml`: a stable release published by `bradsjm-releases[bot]` triggers cargo-dist asset uploads and npm trusted publishing with provenance.
+- `.github/workflows/publish-docker.yml`: the same release triggers multi-arch GHCR publication as `latest` and `vX.Y.Z`.
+- `.github/workflows/init-npm-placeholder.yml`: one-time manual npm placeholder initializer.
 
-Only the release, Docker publish and placeholder workflows are manual-only (`workflow_dispatch`).
+### Release Automation
+
+- Use Release Please for version changes, tags, and GitHub releases. Use `fix:` or `fix(deps):` for patch, `feat:` for minor, and `feat!:` for major PR titles.
+- Keep `Cargo.toml`, `Cargo.lock`, `.release-please-manifest.json`, dist artifacts, and release tags aligned at publication.
 
 ### NPM Distribution
 
