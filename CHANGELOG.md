@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.2](https://github.com/bradsjm/mail-smtp-mcp-rs/compare/v0.2.1...v0.2.2) (2026-12-28)
+
+
+### Bug Fixes
+
+* **deps:** update rust crate lettre to v0.11.22 [security] ([#5](https://github.com/bradsjm/mail-smtp-mcp-rs/issues/5)) ([0ea1592](https://github.com/bradsjm/mail-smtp-mcp-rs/commit/0ea1592b1d9f42348f6a6a5bf40f2b4b12d92f94))
+
 ## [0.2.1](https://github.com/bradsjm/mail-smtp-mcp-rs/compare/v0.2.0...v0.2.1) (2026-12-28)
 
 
