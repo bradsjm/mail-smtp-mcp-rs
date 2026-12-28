@@ -1251,7 +1251,7 @@ name = "mail-smtp-mcp-rs"
 version = "0.2.3"
 dependencies = [
  "async-imap",
- "base64 0.22.1",
+ "base64 0.23.1",
  "chrono",
  "dotenvy",
  "futures-util",

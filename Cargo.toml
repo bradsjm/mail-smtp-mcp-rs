@@ -10,7 +10,7 @@ keywords = ["mcp", "smtp", "email", "mail", "protocol"]
 categories = ["email", "api-bindings"]
 
 [dependencies]
-base64 = "0.22"
+base64 = "0.23"
 chrono = { version = "0.4", features = ["serde"] }
 dotenvy = "0.15"
 lettre = { version = "0.11", default-features = false, features = ["builder", "hostname", "pool", "smtp-transport", "tokio1-rustls-tls"] }
