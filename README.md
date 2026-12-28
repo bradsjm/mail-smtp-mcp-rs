@@ -177,11 +177,11 @@ MAIL_SMTP_SOCKET_TIMEOUT_MS=20000
 <summary>npm and Native Release Targets</summary>
 
 - macOS: `aarch64-apple-darwin`, `x86_64-apple-darwin`
-- Linux: `x86_64-unknown-linux-gnu`, `x86_64-unknown-linux-musl`
+- Linux: `aarch64-unknown-linux-gnu`, `x86_64-unknown-linux-gnu`, `x86_64-unknown-linux-musl`
 - Windows: `x86_64-pc-windows-msvc`
 
-Linux x86_64 supports glibc and musl (including Alpine).
-For Linux ARM64 or Windows ARM64, use a compatible Docker image or build from source.
+Linux ARM64 requires glibc. Linux x86_64 supports glibc and musl (including Alpine).
+For Windows ARM64, build from source.
 
 </details>
 
@@ -263,6 +263,8 @@ Default Unix binary path: `~/.cargo/bin/mail-smtp-mcp-rs`.
 ## Development
 
 The Rust server uses Tokio and `rmcp`. See [AGENTS.md](AGENTS.md) for contributor guidance.
+Pull requests and manual CI runs check Rust, all six native targets, Docker images for `linux/amd64`
+and `linux/arm64`, and both GreenMail integration scripts.
 
 ```bash
 cargo fmt -- --check
@@ -270,10 +272,11 @@ cargo clippy --all-targets -- -D warnings
 cargo test
 ```
 
-Optional SMTP integration smoke test:
+Run the GreenMail integration smoke scripts:
 
 ```bash
 scripts/test-greenmail.sh
+scripts/test-greenmail-mcp-inspector.sh
 ```
 
 Run GreenMail integration tests directly (requires a running GreenMail endpoint):
@@ -281,6 +284,16 @@ Run GreenMail integration tests directly (requires a running GreenMail endpoint)
 ```bash
 cargo test --test smtp_greenmail -- --ignored --nocapture
 ```
+
+### Releases
+
+Use a Conventional Commit title for pull requests because squash merges use that title.
+With release automation enabled, `fix:` and `fix(deps):` request a patch release,
+`feat:` requests a minor release, and `feat!:` requests a major release.
+Documentation and maintenance changes alone do not trigger a release.
+Release Please updates `CHANGELOG.md` and the crate version in a release pull request,
+which merges automatically after required checks pass.
+The published GitHub release then triggers native downloads, the npm package, and Docker images.
 
 ## License
 

@@ -46,7 +46,8 @@ Run commands from repo root.
 
 - Run all tests: `cargo test`
 - List tests: `cargo test -- --list`
-- GreenMail integration smoke test script: `scripts/test-greenmail.sh`
+- GreenMail Rust integration smoke test: `scripts/test-greenmail.sh`
+- GreenMail MCP Inspector smoke test: `scripts/test-greenmail-mcp-inspector.sh`
 - Integration test binary directly: `cargo test --test smtp_greenmail -- --ignored --nocapture`
 
 ### Run a Single Test
@@ -80,6 +81,7 @@ Before finalizing changes, run:
 For SMTP integration-sensitive changes, also run:
 
 4. `scripts/test-greenmail.sh`
+5. `scripts/test-greenmail-mcp-inspector.sh`
 
 Do not skip clippy or tests for code changes.
 
@@ -126,32 +128,45 @@ The repository includes a multi-stage Dockerfile for running the MCP server.
 - Runtime image is currently `debian:bookworm-slim` (not `scratch`).
 - Keep `.dockerignore` aligned with repo layout to avoid leaking local files and reduce build context size.
 - Docker publish workflow: `.github/workflows/publish-docker.yml`.
-- Current Docker publish trigger: manual (`workflow_dispatch`).
+- Docker publish trigger: a stable release published by `bradsjm-releases[bot]`.
 - Published image tags in current workflow include `latest` and `vX.Y.Z`.
 
 ## CI, Release, and NPM
 
 ### GitHub Workflows
 
-- `.github/workflows/integration.yml`: manual GreenMail integration tests.
-- `.github/workflows/release.yml`: cargo-dist release flow and npm publish.
-- `.github/workflows/publish-docker.yml`: GHCR multi-arch publish.
-- `.github/workflows/init-npm-placeholder.yml`: one-time npm placeholder initializer.
+- `.github/workflows/integration.yml`: runs on `pull_request` and `workflow_dispatch`. Runs Rust format, locked Clippy and test checks, a cargo-dist plan and six native builds, Docker builds for `linux/amd64` and `linux/arm64` without pushing, and both GreenMail scripts.
+- `.github/workflows/release-please.yml`: runs on pushes and manual dispatches to `main` after the `RELEASE_APP_PRIVATE_KEY` secret and `RELEASE_APP_CLIENT_ID` variable are configured (set the client ID last). Opens or updates the release PR and enables squash auto-merge subject to required checks.
+- `.github/workflows/release.yml`: a stable release published by `bradsjm-releases[bot]` triggers cargo-dist asset uploads and npm trusted publishing with provenance.
+- `.github/workflows/publish-docker.yml`: the same release triggers multi-arch GHCR publication as `latest` and `vX.Y.Z`.
+- `.github/workflows/init-npm-placeholder.yml`: one-time manual npm placeholder initializer.
 
-All listed workflows are currently manual (`workflow_dispatch`).
+### Release Automation
+
+- Use Release Please for version changes, tags, and GitHub releases. Use `fix:` or `fix(deps):` for patch, `feat:` for minor, and `feat!:` for major PR titles.
+- Keep `Cargo.toml`, `Cargo.lock`, `.release-please-manifest.json`, dist artifacts, and release tags aligned at publication.
+
+### Dependency Updates (Renovate)
+
+- `renovate.json` manages Cargo, GitHub Actions and Dockerfile dependencies on Mondays (UTC) with a seven-day minimum release age and `fix(deps):` commits.
+- Compatible minor and patch updates group under `weekly dependencies` and squash-merge after required checks pass.
+- Major updates require Dependency Dashboard approval and manual merge.
+- Cargo `0.x` minor updates stay ungrouped and require manual merge.
+- Vulnerability alerts run at any time, ungrouped, without a minimum release age or dashboard approval. Manual merge rules still apply.
 
 ### NPM Distribution
 
 - npm package name: `@bradsjm/mail-smtp-mcp-rs`
 - Release workflow publishes npm artifacts with provenance (`npm publish --provenance`).
 - Placeholder bootstrap workflow exists to initialize the npm package before trusted publishing setup.
-- Current npm/native release targets: `aarch64-apple-darwin`, `x86_64-apple-darwin`, `x86_64-unknown-linux-gnu`, `x86_64-unknown-linux-musl`, `x86_64-pc-windows-msvc`
-- Linux musl support is `x86_64`-only; Linux ARM64 and Windows ARM64 npm installs are not supported.
+- Configured cargo-dist and CI native targets: `aarch64-apple-darwin`, `x86_64-apple-darwin`, `aarch64-unknown-linux-gnu`, `x86_64-unknown-linux-gnu`, `x86_64-unknown-linux-musl`, `x86_64-pc-windows-msvc`
+- Linux musl support is `x86_64`-only; Windows ARM64 npm installs are not supported. The `v0.2.0` npm package does not include Linux ARM64.
 
 ### Dist Configuration
 
-- Dist workspace file currently only declares workspace members in `dist-workspace.toml`.
-- If dist installer/publish settings are added or changed, keep this file and CI docs in sync.
+- `dist-workspace.toml` configures cargo-dist `0.31.0`, shell, PowerShell and npm installers, and the six targets above.
+- Keep the `aarch64-apple-darwin = "macos-15"` override until cargo-dist stops selecting the retired `macos-14` runner. Check the matrix with `dist plan --output-format=json`.
+- Keep `dist-workspace.toml`, `README.md`, and this file in sync when targets or installers change.
 
 ## Architecture and File Ownership
 
