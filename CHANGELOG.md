@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.3](https://github.com/bradsjm/mail-smtp-mcp-rs/compare/v0.2.2...v0.2.3) (2026-12-28)
+
+
+### Bug Fixes
+
+* **deps:** update weekly dependencies ([#15](https://github.com/bradsjm/mail-smtp-mcp-rs/issues/15)) ([d3c39e9](https://github.com/bradsjm/mail-smtp-mcp-rs/commit/d3c39e97ea5d15e11715ba60a52ce5e72c9bd44a))
+
 ## [0.2.2](https://github.com/bradsjm/mail-smtp-mcp-rs/compare/v0.2.1...v0.2.2) (2026-12-28)
 
 
