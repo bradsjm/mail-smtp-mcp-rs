@@ -2,7 +2,7 @@ FROM rust:1-alpine AS builder
 WORKDIR /app
 RUN apk add --no-cache musl-dev
 COPY . .
-RUN cargo build --release
+RUN cargo build --locked --release
 
 FROM alpine:latest
 WORKDIR /app

@@ -17,13 +17,13 @@ It provides a focused tool surface for listing configured SMTP accounts and send
 
 Pick one of the supported install methods.
 
-Supported release artifacts:
+Published release artifacts (`v0.2.0`):
 
 - macOS: `aarch64-apple-darwin`, `x86_64-apple-darwin`
 - Linux: `x86_64-unknown-linux-gnu`, `x86_64-unknown-linux-musl`
 - Windows: `x86_64-pc-windows-msvc`
 
-Linux musl support covers `x86_64` systems such as Alpine. Linux ARM64 npm installs are not supported.
+Linux musl support covers `x86_64` systems such as Alpine. The `v0.2.0` npm package does not include Linux ARM64 glibc (`aarch64-unknown-linux-gnu`).
 
 ### NPX (recommended)
 
@@ -218,7 +218,7 @@ Check host/port/secure settings, credentials, and network reachability. Tune:
 
 ### npm install or npx fails on an unsupported platform
 
-The published npm package supports only the release artifacts listed above. Common unsupported cases include Linux ARM64 and Windows ARM64.
+The `v0.2.0` npm package supports only the five targets listed above. Windows ARM64 is not supported.
 
 On Linux `x86_64`, both glibc and musl environments are supported. For other platforms, use Docker or install from source if you need to run the server outside the published npm matrix.
 
@@ -231,7 +231,9 @@ On Linux `x86_64`, both glibc and musl environments are supported. For other pla
 
 ## Development
 
-Contributor guidance and validation flow are documented in `AGENTS.md`.
+See [AGENTS.md](AGENTS.md) for contributor rules and validation commands.
+Pull requests and manual CI runs check Rust, six cargo-dist native builds (including `aarch64-unknown-linux-gnu`),
+`linux/amd64` and `linux/arm64` Docker builds, and both GreenMail integration scripts.
 
 ```bash
 cargo fmt -- --check
@@ -239,10 +241,11 @@ cargo clippy --all-targets -- -D warnings
 cargo test
 ```
 
-Optional SMTP integration smoke test:
+Run the GreenMail integration smoke scripts:
 
 ```bash
 scripts/test-greenmail.sh
+scripts/test-greenmail-mcp-inspector.sh
 ```
 
 Run GreenMail integration tests directly (requires a running GreenMail endpoint):
