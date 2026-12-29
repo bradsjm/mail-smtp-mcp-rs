@@ -263,8 +263,9 @@ Default Unix binary path: `~/.cargo/bin/mail-smtp-mcp-rs`.
 ## Development
 
 The Rust server uses Tokio and `rmcp`. See [AGENTS.md](AGENTS.md) for contributor guidance.
-Pull requests and manual CI runs check Rust, all six native targets, Docker images for `linux/amd64`
-and `linux/arm64`, and both GreenMail integration scripts.
+Pull requests and manual CI runs check Rust, Docker images for `linux/amd64` and `linux/arm64`,
+and both GreenMail integration scripts. Pull requests build the four Linux and Windows native
+targets. Manual CI runs and releases build all six native targets, including both macOS targets.
 
 ```bash
 cargo fmt -- --check
