@@ -135,7 +135,7 @@ The repository includes a multi-stage Dockerfile for running the MCP server.
 
 ### GitHub Workflows
 
-- `.github/workflows/integration.yml`: runs on `pull_request` and `workflow_dispatch`. Runs Rust format, locked Clippy and test checks, a cargo-dist plan and six native builds, Docker builds for `linux/amd64` and `linux/arm64` without pushing, and both GreenMail scripts.
+- `.github/workflows/integration.yml`: runs on `pull_request` and `workflow_dispatch`. Runs Rust format, locked Clippy and test checks, a cargo-dist plan, Docker builds for `linux/amd64` and `linux/arm64` without pushing, and both GreenMail scripts. Builds the four Linux and Windows native targets on `pull_request`, and all six native targets (including both macOS targets) on `workflow_dispatch`.
 - `.github/workflows/release-please.yml`: runs on pushes and manual dispatches to `main` after the `RELEASE_APP_PRIVATE_KEY` secret and `RELEASE_APP_CLIENT_ID` variable are configured (set the client ID last). Opens or updates the release PR and enables squash auto-merge subject to required checks.
 - `.github/workflows/release.yml`: a stable release published by `bradsjm-releases[bot]` triggers cargo-dist asset uploads and npm trusted publishing with provenance.
 - `.github/workflows/publish-docker.yml`: the same release triggers multi-arch GHCR publication as `latest` and `vX.Y.Z`.
@@ -159,7 +159,7 @@ The repository includes a multi-stage Dockerfile for running the MCP server.
 - npm package name: `@bradsjm/mail-smtp-mcp-rs`
 - Release workflow publishes npm artifacts with provenance (`npm publish --provenance`).
 - Placeholder bootstrap workflow exists to initialize the npm package before trusted publishing setup.
-- Configured cargo-dist and CI native targets: `aarch64-apple-darwin`, `x86_64-apple-darwin`, `aarch64-unknown-linux-gnu`, `x86_64-unknown-linux-gnu`, `x86_64-unknown-linux-musl`, `x86_64-pc-windows-msvc`
+- Configured cargo-dist release and manual CI native targets: `aarch64-apple-darwin`, `x86_64-apple-darwin`, `aarch64-unknown-linux-gnu`, `x86_64-unknown-linux-gnu`, `x86_64-unknown-linux-musl`, `x86_64-pc-windows-msvc` (pull requests build only the four Linux and Windows targets).
 - Linux musl support is `x86_64`-only; Windows ARM64 npm installs are not supported. The `v0.2.0` npm package does not include Linux ARM64.
 
 ### Dist Configuration
